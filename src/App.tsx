@@ -401,10 +401,40 @@ export default function App() {
     if (path && !(await openPath(path))) setRecent(recent.current.filter((p) => p !== path));
   };
 
-  /** Saves a tab; returns false if the save was cancelled or failed. */
-  const saveTab = async (tab: Tab, askForPath = false): Promise<boolean> => {
+  /**
+   * Before a save writes over a tab's own file: looks at the file as it is now. The folder watcher
+   * only covers the open folder, so a note opened from elsewhere (or edited while the watcher was
+   * down, or on iOS) can have changed without Marklet noticing. Resolves true when the save should
+   * go ahead.
+   * - Unchanged since it was loaded or last saved: go ahead.
+   * - Changed: handled like any outside change (reloadTab), which asks before unsaved work is lost.
+   *   Go ahead only if the user kept their changes.
+   * - Gone: a save by hand writes it back; autosave leaves it deleted, as for a file known to be missing.
+   */
+  const clearToSave = async (tab: Tab, auto: boolean): Promise<boolean> => {
+    if (!tab.doc.path || tab.missing) return true;
+    try {
+      if ((await readDoc(tab.doc.path)).text === tab.doc.savedText) return true;
+    } catch {
+      if (!auto) return true;
+      tab.missing = true;
+      updateDirty(tab);
+      return false;
+    }
+    await reloadTab(tab);
+    updateDirty(tab);
+    return tab.dirty && !tab.missing;
+  };
+
+  /**
+   * Saves a tab; returns false if the save was cancelled or failed. `auto`: an autosave, which
+   * never brings back a file deleted on disk.
+   */
+  const saveTab = async (tab: Tab, askForPath = false, auto = false): Promise<boolean> => {
     const path = (!askForPath && tab.doc.path) || (await pickSavePath(tab.doc, root.current));
     if (!path) return false;
+    // The file changed on disk and the tab now shows that version (or already matched it): nothing left to save.
+    if (tab.doc.path && samePath(path, tab.doc.path) && !(await clearToSave(tab, auto))) return !tab.dirty;
     const text = textOf(tab);
     try {
       await writeDoc(path, text, tab.doc);
@@ -479,7 +509,8 @@ export default function App() {
       updateDirty(tab);
       // Untitled tabs need a name first, and a file deleted on disk stays deleted until saved by hand.
       if (!tab.dirty || !tab.doc.path || tab.missing || tab.autosaveFailed) continue;
-      if (!(await saveTab(tab))) tab.autosaveFailed = true;
+      // A file found deleted is not a failed save: it waits as "missing", like one the watcher reported.
+      if (!(await saveTab(tab, false, true)) && !tab.missing) tab.autosaveFailed = true;
     }
   };
 
@@ -853,7 +884,6 @@ export default function App() {
       }
     }),
     "export-pdf": () => exportAs("pdf"),
-    "check-updates": () => checkForUpdate(true, readyToRestart),
     find: async () => {
       // The bar belongs to the editor, so bring the editor on screen first.
       if (viewMode === "preview") setViewMode("split");
@@ -871,6 +901,13 @@ export default function App() {
     await leaveCleanly();
     return true;
   };
+
+  /**
+   * Looks for a new version. The network request runs outside the file-action lock, so Save, Open
+   * and Close keep working however long it takes; only the prompt and the install take the lock.
+   */
+  const checkUpdates = (manual: boolean) =>
+    checkForUpdate(manual, () => actions.current.readyToRestart(), (fn) => exclusive(fn, true));
 
   /** The app is about to quit or restart with every tab saved or knowingly discarded: drop the recovery copies. */
   const leaveCleanly = async () => {
@@ -987,6 +1024,7 @@ export default function App() {
     else if (id === "palette") setPalette(">");
     else if (id === "autosave") void setAutosave(!autosaveOn.current);
     else if (id === "spellcheck") void setSpellCheckSetting(!spellCheckOn.current);
+    else if (id === "check-updates") void checkUpdates(true);
     else if (id === "quit") void getCurrentWindow().close(); // asks about unsaved tabs, like the window's own Close
     else run(id);
   };
@@ -1238,7 +1276,7 @@ export default function App() {
     });
     // Look for a new version once the window has settled (installed desktop builds only; the App Store updates iOS).
     if (!import.meta.env.DEV && isDesktop) {
-      window.setTimeout(() => void exclusive(() => checkForUpdate(false, () => actions.current.readyToRestart()), true), 3000);
+      window.setTimeout(() => void checkUpdates(false), 3000);
     }
   }, []);
 
@@ -1454,7 +1492,7 @@ export default function App() {
           }}
           onCheckUpdates={() => {
             setSettingsOpen(false);
-            run("check-updates");
+            void checkUpdates(true);
           }}
           onClose={() => {
             setSettingsOpen(false);
