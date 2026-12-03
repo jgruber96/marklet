@@ -2,6 +2,11 @@
 
 What changed in each version of Marklet. Installed copies from 0.2.0 on update themselves.
 
+## 0.7.2 (2026-12-03)
+
+- **Safer saving:** before saving, Marklet checks whether the note was changed by another app since it was opened or last saved, and asks before replacing that version. Autosave no longer overwrites those changes, even for notes outside the open folder.
+- Fixed: while Marklet was checking for an update on a slow network, Save, Open, Close Tab and closing the window could do nothing. The check now runs in the background and gives up after 20 seconds.
+
 ## 0.7.1 (2026-11-14)
 
 - **macOS:** the title bar blends into the app: the background reaches the top of the window, and the window buttons sit in the toolbar.
