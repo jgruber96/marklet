@@ -117,6 +117,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .item(&spellcheck)
         .separator()
         .item(&item("welcome", "Welcome Note", None)?)
+        .item(&item("whats-new", "What’s New", None)?)
         .item(&item("check-updates", "Check for Updates…", None)?)
         .build()?;
 

@@ -247,6 +247,17 @@ export async function saveLook(look: Look): Promise<void> {
   if (isTauri()) await (await settingsStore()).set("look", look);
 }
 
+/** The version of Marklet this installation last ran, for "What's New" after an update; null before the first run that records it. */
+export async function loadSeenVersion(): Promise<string | null> {
+  if (!isTauri()) return null;
+  const seen = await (await settingsStore()).get("seenVersion");
+  return typeof seen === "string" ? seen : null;
+}
+
+export async function saveSeenVersion(version: string): Promise<void> {
+  if (isTauri()) await (await settingsStore()).set("seenVersion", version);
+}
+
 /** Whether this installation has shown the welcome note (first launch only). */
 export async function loadWelcomed(): Promise<boolean> {
   if (!isTauri()) return true;

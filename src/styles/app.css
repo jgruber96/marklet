@@ -773,6 +773,131 @@ body.resizing * {
   overflow: auto;
 }
 
+.modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+  padding: 12px 22px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.btn.btn-primary {
+  min-width: 84px;
+  border-color: transparent;
+  background: var(--glow);
+  color: var(--on-glow);
+  font-weight: 600;
+}
+
+.btn.btn-primary:hover {
+  border-color: transparent;
+  filter: brightness(1.06);
+}
+
+.modal-foot .btn {
+  height: 32px;
+  padding: 0 14px;
+}
+
+.modal.prompt {
+  width: min(460px, 100%);
+  outline: none;
+}
+
+.prompt-text {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.prompt-footnote {
+  margin: 10px 0 0;
+}
+
+.markdown-body.prompt-notes {
+  max-height: 240px;
+  padding: 12px 14px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bar);
+}
+
+.prompt-progress {
+  position: relative;
+  height: 4px;
+  margin: 6px 0 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--bar);
+}
+
+.prompt-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: 2px;
+  background: var(--glow);
+  animation: prompt-progress 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes prompt-progress {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(150%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt-progress::after {
+    width: 100%;
+    animation: none;
+  }
+}
+
+.whats-new-release + .whats-new-release {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.whats-new-release h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 6px 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.whats-new-version {
+  background: var(--glow-text, var(--glow));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.whats-new-release h2 small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* The notes use the preview's Markdown styles, without its page margins. */
+.markdown-body.whats-new-notes {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
 .settings-group h2 {
   margin: 16px 0 4px;
   font-size: 10.5px;

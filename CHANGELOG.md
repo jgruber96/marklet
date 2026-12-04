@@ -2,6 +2,11 @@
 
 What changed in each version of Marklet. Installed copies from 0.2.0 on update themselves.
 
+## Unreleased
+
+- **What’s New:** after an update, Marklet shows what changed in the versions you skipped. Open it any time from the menu or the command palette.
+- **Updates in Marklet’s own look:** the update prompt is now part of the app, with formatted release notes and a progress bar while the update downloads. A failed install is always reported.
+
 ## 0.7.4 (2026-12-04)
 
 - **Windows, installing for all users:** the all-users installer (`Marklet-Windows-AllUsers.msi`) now always offers Program Files. Before, on a PC where the usual per-user installer had been run first, it offered that copy's folder inside the user's own profile.

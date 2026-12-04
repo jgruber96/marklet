@@ -43,7 +43,9 @@ import {
   saveSpellCheck,
   loadTheme,
   isViewMode,
+  loadSeenVersion,
   loadWelcomed,
+  saveSeenVersion,
   saveWelcomed,
   ACCENTS,
   ACCENT_LABELS,
@@ -95,6 +97,10 @@ import { TabStrip } from "./components/TabStrip";
 import { StatusBar } from "./components/StatusBar";
 import { Splitter } from "./components/Splitter";
 import { SettingsDialog } from "./components/SettingsDialog";
+import { WhatsNewDialog } from "./components/WhatsNewDialog";
+import { PromptDialog, type PromptSpec } from "./components/PromptDialog";
+import { getVersion } from "@tauri-apps/api/app";
+import { RELEASES, type Release, releasesSince } from "./lib/whatsNew";
 import { PopupMenuHost, type MenuItem } from "./components/PopupMenu";
 import { CommandPalette, type PaletteItem } from "./components/CommandPalette";
 
@@ -163,6 +169,11 @@ export default function App() {
   const [zoom, setZoomState] = useState(1);
   const [searchFocus, setSearchFocus] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** "What's New", when open: the releases it lists, newest first. */
+  const [whatsNew, setWhatsNew] = useState<Release[] | null>(null);
+  /** A question or message in the app's own look (the update prompts), with what to call with the answer. */
+  const [prompt, setPrompt] = useState<{ spec: PromptSpec; answer(ok: boolean): void } | null>(null);
+  const askInApp = (spec: PromptSpec) => new Promise<boolean>((resolve) => setPrompt({ spec, answer: resolve }));
   /** The command palette, when open: the text it starts with ("" for notes, ">" for commands). */
   const [palette, setPalette] = useState<string | null>(null);
   /** Focus mode: the window shows only the text, full screen (View › Focus Mode). */
@@ -907,7 +918,36 @@ export default function App() {
    * and Close keep working however long it takes; only the prompt and the install take the lock.
    */
   const checkUpdates = (manual: boolean) =>
-    checkForUpdate(manual, () => actions.current.readyToRestart(), (fn) => exclusive(fn, true));
+    checkForUpdate(manual, () => actions.current.readyToRestart(), (fn) => exclusive(fn, true), {
+      ask: askInApp,
+      busy: (spec) => setPrompt(spec && { spec, answer: () => {} }),
+    });
+
+  /** Help › What's New: the notes for the version that is running. */
+  const showWhatsNew = async () => {
+    const current = isTauri() ? await getVersion().catch(() => "") : "";
+    const releases = current ? releasesSince(RELEASES, null, current) : [];
+    setWhatsNew(releases.length ? releases : RELEASES.slice(0, 1));
+  };
+
+  /**
+   * At startup: the first launch of a newer version than this installation last ran shows what changed.
+   * A new installation (never welcomed) only records the version; it has the welcome note instead.
+   */
+  const whatsNewAfterUpdate = async (existingInstallation: boolean) => {
+    if (!isTauri()) return;
+    try {
+      const current = await getVersion();
+      const seen = await loadSeenVersion();
+      if (seen === current) return;
+      await saveSeenVersion(current);
+      if (!existingInstallation) return;
+      const releases = releasesSince(RELEASES, seen, current);
+      if (releases.length) setWhatsNew(releases);
+    } catch (err) {
+      console.warn("What's New could not be shown", err);
+    }
+  };
 
   /** The app is about to quit or restart with every tab saved or knowingly discarded: drop the recovery copies. */
   const leaveCleanly = async () => {
@@ -1020,6 +1060,7 @@ export default function App() {
     else if (id === "focus") toggleFocus();
     else if (id === "sidebar") setSidebarShown((shown) => !shown);
     else if (id === "welcome") showWelcome();
+    else if (id === "whats-new") void showWhatsNew();
     else if (id === "goto") setPalette("");
     else if (id === "palette") setPalette(">");
     else if (id === "autosave") void setAutosave(!autosaveOn.current);
@@ -1124,6 +1165,7 @@ export default function App() {
           item("spellcheck", "Spell Check", undefined, { checked: spellCheckOn.current }),
           sep,
           item("welcome", "Welcome Note"),
+          item("whats-new", "What’s New"),
           // iOS: the App Store updates the app.
           ...(isDesktop ? [item("check-updates", "Check for Updates…")] : []),
         ],
@@ -1266,13 +1308,15 @@ export default function App() {
       }
       const front = files[session.active];
       // The very first launch (nothing to restore, never welcomed) opens the tour; after that, a blank note.
-      if (opened.length === 0 && !session.workspace && !(await loadWelcomed())) showWelcome();
+      const welcomed = await loadWelcomed();
+      if (opened.length === 0 && !session.workspace && !welcomed) showWelcome();
       else if (opened.length === 0) addTab(untitledDoc(), "");
       else show((opened.find((t) => front && samePath(t.doc.path!, front)) ?? opened[opened.length - 1]).id);
       // A file the app was launched to open (double-click) comes to the front.
       if (isTauri()) await openFiles(await invoke<string[]>("take_launch_files"));
       await restoreLeftBehind();
       void saveWelcomed();
+      await whatsNewAfterUpdate(welcomed);
     });
     // Look for a new version once the window has settled (installed desktop builds only; the App Store updates iOS).
     if (!import.meta.env.DEV && isDesktop) {
@@ -1470,6 +1514,18 @@ export default function App() {
           />
         </div>
       </main>
+
+      {whatsNew && <WhatsNewDialog releases={whatsNew} onClose={() => setWhatsNew(null)} />}
+
+      {prompt && (
+        <PromptDialog
+          spec={prompt.spec}
+          onAnswer={(ok) => {
+            setPrompt(null);
+            prompt.answer(ok);
+          }}
+        />
+      )}
 
       {settingsOpen && (
         <SettingsDialog
