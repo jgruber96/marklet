@@ -2,7 +2,7 @@
 
 What changed in each version of Marklet. Installed copies from 0.2.0 on update themselves.
 
-## Unreleased
+## 0.7.3 (2026-12-04)
 
 - **Windows, installing for all users:** copies installed from the `.msi` (for every user of the PC, in Program Files) now update from the `.msi`. Before, they were offered the per-user installer, which put a second copy in one user's profile. The update prompt says when an administrator will be asked to approve. Each release also carries the installer as `Marklet-Windows-AllUsers.msi`.
 
