@@ -33,6 +33,18 @@ fn carry_over_settings(app: &tauri::AppHandle) {
     }
 }
 
+/// Whether this copy was installed for every user of the PC, from the Windows `.msi`: it lives in
+/// Program Files, and each update needs an administrator's approval. The setup `.exe` installs for
+/// one user in their own profile instead and needs none.
+#[cfg(desktop)]
+#[tauri::command]
+fn all_users_install() -> bool {
+    matches!(
+        tauri::utils::platform::bundle_type(),
+        Some(tauri::utils::config::BundleType::Msi)
+    )
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -93,7 +105,8 @@ pub fn run() {
             watcher::unwatch_folder,
             menu::check_menu_group,
             menu::set_menu_checked,
-            launch::take_launch_files
+            launch::take_launch_files,
+            all_users_install
         ]);
 
     // iOS: no menu or watcher commands; the workspace is the app's Documents folder.

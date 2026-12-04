@@ -28,13 +28,23 @@ const notes = args[0] ?? "";
 /**
  * Each platform: the file installed copies download (as attached to the
  * release), and where the build leaves its signature on this PC.
- * Windows updates install from the NSIS installer; macOS ones replace the app
- * from a .app.tar.gz.
+ * Windows has two installers, and a copy updates from the kind it was
+ * installed with: the setup .exe installs for one user, in their own profile,
+ * with no administrator; the .msi installs for everyone on the PC, in Program
+ * Files, and an administrator approves it. The updater looks for
+ * "windows-x86_64-msi" in a copy installed from the .msi and falls back to
+ * "windows-x86_64"; without the -msi entry such a copy would run the per-user
+ * installer and end up installed twice. macOS replaces the app from a
+ * .app.tar.gz.
  */
 const platforms = {
   "windows-x86_64": {
     file: `${productName}_${version}_x64-setup.exe`,
     localSig: join(root, "src-tauri", "target", "release", "bundle", "nsis", `${productName}_${version}_x64-setup.exe.sig`),
+  },
+  "windows-x86_64-msi": {
+    file: `${productName}_${version}_x64_en-US.msi`,
+    localSig: join(root, "src-tauri", "target", "release", "bundle", "msi", `${productName}_${version}_x64_en-US.msi.sig`),
   },
   "darwin-aarch64": {
     file: `${productName}_${version}_aarch64.app.tar.gz`,

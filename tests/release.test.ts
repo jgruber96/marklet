@@ -20,12 +20,15 @@ describe("the update feed (scripts/latest-json.mjs)", () => {
 
   it("lists every platform whose signed update file is present", () => {
     writeFileSync(join(dir, `Marklet_${version}_x64-setup.exe.sig`), "windows-signature\n");
+    writeFileSync(join(dir, `Marklet_${version}_x64_en-US.msi.sig`), "msi-signature\n");
     writeFileSync(join(dir, `Marklet_${version}_aarch64.app.tar.gz.sig`), "mac-signature\n");
     const feed = run("What changed");
     expect(feed.version).toBe(version);
     expect(feed.notes).toBe("What changed");
     expect(feed.platforms).toEqual({
       "windows-x86_64": { signature: "windows-signature", url: `https://github.com/jgruber96/marklet/releases/download/v${version}/Marklet_${version}_x64-setup.exe` },
+      // A copy installed for all users (from the .msi) must update from the .msi, never the per-user installer.
+      "windows-x86_64-msi": { signature: "msi-signature", url: `https://github.com/jgruber96/marklet/releases/download/v${version}/Marklet_${version}_x64_en-US.msi` },
       "darwin-aarch64": { signature: "mac-signature", url: `https://github.com/jgruber96/marklet/releases/download/v${version}/Marklet_${version}_aarch64.app.tar.gz` },
     });
   });

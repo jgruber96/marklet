@@ -132,7 +132,10 @@ jobs:
           mkdir -p out
           if [ "$RUNNER_OS" = "Windows" ]; then
             cp "$bundle/nsis/Marklet_${version}_x64-setup.exe" "$bundle/nsis/Marklet_${version}_x64-setup.exe.sig" out/
-            cp "$bundle/msi/Marklet_${version}_x64_en-US.msi" out/
+            # The .msi installs for every user of the PC (Program Files; an administrator approves it).
+            # Its signature lets copies installed that way update from the .msi too.
+            cp "$bundle/msi/Marklet_${version}_x64_en-US.msi" "$bundle/msi/Marklet_${version}_x64_en-US.msi.sig" out/
+            cp "$bundle/msi/Marklet_${version}_x64_en-US.msi" out/Marklet-Windows-AllUsers.msi
             # The same installer under a name that never changes, so the website can link
             # straight to it: .../releases/latest/download/Marklet-Windows-Setup.exe
             cp "$bundle/nsis/Marklet_${version}_x64-setup.exe" out/Marklet-Windows-Setup.exe

@@ -77,6 +77,13 @@ Each platform builds its own installers: on Windows, an `.msi` and an NSIS `.exe
 npm run tauri build -- --target aarch64-apple-darwin
 ```
 
+The two Windows installers differ in who they install for:
+
+- **`Marklet-Windows-Setup.exe`** installs for the person running it, in their own profile (`%LOCALAPPDATA%Marklet`), with no administrator. Other accounts on the PC cannot use that copy.
+- **`Marklet-Windows-AllUsers.msi`** installs for everyone, in Program Files. An administrator approves the install and each update; after that any account can run it. Use this one on managed PCs where an administrator account does the installing, or where programs may not run from a user profile.
+
+A copy updates from the kind of installer it came from (see `scripts/latest-json.mjs`).
+
 Both register `.md` and `.markdown` files to open in Marklet. Released Mac builds are signed with a Developer ID and notarized by Apple, so they open without a warning; local builds and the Windows installer are not code-signed, so Gatekeeper or SmartScreen warns on first launch.
 
 ## Releasing an update
@@ -117,7 +124,7 @@ Every push also runs the checks in `.github/workflows/ci.yml` on Windows and mac
    ```
 
 3. Write `installers/latest.json`: `node scripts/latest-json.mjs "What changed"`.
-4. Create the GitHub release tagged `v<version>` and attach `Marklet_<version>_x64-setup.exe`, the `.msi`, and `latest.json`. (This covers Windows only; a Mac build needs a Mac, so use the automated release for both.)
+4. Create the GitHub release tagged `v<version>` and attach `Marklet_<version>_x64-setup.exe`, `Marklet_<version>_x64_en-US.msi`, and `latest.json`. (This covers Windows only; a Mac build needs a Mac, so use the automated release for both.)
 
 Back up the key file. If it is lost, installed copies can no longer be updated automatically and need a manual reinstall with a new key. Version 0.1.0 has no updater; it is replaced by installing 0.2.0 by hand. Macs auto-update from the first release that includes the Mac build (0.5.0).
 

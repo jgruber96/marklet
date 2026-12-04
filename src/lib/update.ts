@@ -1,4 +1,4 @@
-import { isTauri } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check } from "@tauri-apps/plugin-updater";
@@ -53,9 +53,15 @@ export async function checkForUpdate(
           return;
         }
         const notes = update.body?.trim();
+        // A copy installed for every user of the PC (the .msi) lives in Program Files: Windows asks an
+        // administrator to approve each update, so say so before that prompt appears.
+        const allUsers = await invoke<boolean>("all_users_install").catch(() => false);
         const install = await ask(
           `Marklet ${update.version} is available (you have ${update.currentVersion}).` +
             (notes ? `\n\n${notes.length > 600 ? notes.slice(0, 600) + "…" : notes}` : "") +
+            (allUsers
+              ? "\n\nThis copy of Marklet is installed for all users of this PC, so Windows will ask an administrator to approve the update."
+              : "") +
             "\n\nInstall it now? Marklet will restart.",
           { title: "Update available", kind: "info", okLabel: "Install", cancelLabel: "Later" },
         );
