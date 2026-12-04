@@ -82,7 +82,7 @@ The two Windows installers differ in who they install for:
 - **`Marklet-Windows-Setup.exe`** installs for the person running it, in their own profile (`%LOCALAPPDATA%Marklet`), with no administrator. Other accounts on the PC cannot use that copy.
 - **`Marklet-Windows-AllUsers.msi`** installs for everyone, in Program Files. An administrator approves the install and each update; after that any account can run it. Use this one on managed PCs where an administrator account does the installing, or where programs may not run from a user profile.
 
-A copy updates from the kind of installer it came from (see `scripts/latest-json.mjs`).
+A copy updates from the kind of installer it came from (see `scripts/latest-json.mjs`). The `.msi` is built from `src-tauri/windows/main.wxs`, Tauri's stock template with one change (marked `MARKLET:`) so it never takes its folder from a per-user install; bring that file up to date when the Tauri CLI is upgraded.
 
 Both register `.md` and `.markdown` files to open in Marklet. Released Mac builds are signed with a Developer ID and notarized by Apple, so they open without a warning; local builds and the Windows installer are not code-signed, so Gatekeeper or SmartScreen warns on first launch.
 

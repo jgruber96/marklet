@@ -2,6 +2,10 @@
 
 What changed in each version of Marklet. Installed copies from 0.2.0 on update themselves.
 
+## 0.7.4 (2026-12-04)
+
+- **Windows, installing for all users:** the all-users installer (`Marklet-Windows-AllUsers.msi`) now always offers Program Files. Before, on a PC where the usual per-user installer had been run first, it offered that copy's folder inside the user's own profile.
+
 ## 0.7.3 (2026-12-04)
 
 - **Windows, installing for all users:** copies installed from the `.msi` (for every user of the PC, in Program Files) now update from the `.msi`. Before, they were offered the per-user installer, which put a second copy in one user's profile. The update prompt says when an administrator will be asked to approve. Each release also carries the installer as `Marklet-Windows-AllUsers.msi`.
