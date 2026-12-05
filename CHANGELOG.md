@@ -2,7 +2,7 @@
 
 What changed in each version of Marklet. Installed copies from 0.2.0 on update themselves.
 
-## Unreleased
+## 0.8.0 (2026-12-04)
 
 Safer with notes that come from someone else, and two fixes for not losing your own work.
 
