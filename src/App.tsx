@@ -98,6 +98,7 @@ import { StatusBar } from "./components/StatusBar";
 import { Splitter } from "./components/Splitter";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { WhatsNewDialog } from "./components/WhatsNewDialog";
+import { WelcomeDialog } from "./components/WelcomeDialog";
 import { PromptDialog, type PromptSpec } from "./components/PromptDialog";
 import { getVersion } from "@tauri-apps/api/app";
 import { RELEASES, type Release, releasesSince } from "./lib/whatsNew";
@@ -171,6 +172,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** "What's New", when open: the releases it lists, newest first. */
   const [whatsNew, setWhatsNew] = useState<Release[] | null>(null);
+  /** The greeting shown over a blank note on the very first launch (desktop). */
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
   /** A question or message in the app's own look (the update prompts), with what to call with the answer. */
   const [prompt, setPrompt] = useState<{ spec: PromptSpec; answer(ok: boolean): void } | null>(null);
   const askInApp = (spec: PromptSpec) => new Promise<boolean>((resolve) => setPrompt({ spec, answer: resolve }));
@@ -1307,14 +1310,17 @@ export default function App() {
         }
       }
       const front = files[session.active];
-      // The very first launch (nothing to restore, never welcomed) opens the tour; after that, a blank note.
+      // The very first launch (nothing to restore, never welcomed) greets the person over a blank note, with
+      // the way into the tour; on iPhone and iPad it opens the tour itself. After that, a blank note.
       const welcomed = await loadWelcomed();
-      if (opened.length === 0 && !session.workspace && !welcomed) showWelcome();
+      const firstLaunch = opened.length === 0 && !session.workspace && !welcomed;
+      if (firstLaunch && !isDesktop) showWelcome();
       else if (opened.length === 0) addTab(untitledDoc(), "");
       else show((opened.find((t) => front && samePath(t.doc.path!, front)) ?? opened[opened.length - 1]).id);
       // A file the app was launched to open (double-click) comes to the front.
       if (isTauri()) await openFiles(await invoke<string[]>("take_launch_files"));
       await restoreLeftBehind();
+      if (firstLaunch && isDesktop) setWelcomeOpen(true);
       void saveWelcomed();
       await whatsNewAfterUpdate(welcomed);
     });
@@ -1514,6 +1520,17 @@ export default function App() {
           />
         </div>
       </main>
+
+      {welcomeOpen && (
+        <WelcomeDialog
+          mac={isMac}
+          onTour={() => {
+            setWelcomeOpen(false);
+            showWelcome();
+          }}
+          onClose={() => setWelcomeOpen(false)}
+        />
+      )}
 
       {whatsNew && <WhatsNewDialog releases={whatsNew} onClose={() => setWhatsNew(null)} />}
 

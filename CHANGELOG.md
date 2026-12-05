@@ -2,9 +2,10 @@
 
 What changed in each version of Marklet. Installed copies from 0.2.0 on update themselves.
 
-## Unreleased
+## 0.7.5 (2026-12-04)
 
 - **What’s New:** after an update, Marklet shows what changed in the versions you skipped. Open it any time from the menu or the command palette.
+- **A welcome on first launch:** new installations on Windows and Mac are greeted with a short introduction and a button into the tour, instead of the tour note opening by itself.
 - **Updates in Marklet’s own look:** the update prompt is now part of the app, with formatted release notes and a progress bar while the update downloads. A failed install is always reported.
 
 ## 0.7.4 (2026-12-04)

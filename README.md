@@ -14,7 +14,8 @@ A desktop Markdown editor for Windows and macOS (Apple Silicon), built with Taur
 - **Command palette**: Ctrl+T jumps to any note by a few letters of its name, and Ctrl+Shift+P finds any command
 - **Focus mode** (F11): full screen with only your text, the current paragraph lit and kept in the middle
 - **Smart editing**: lists and tasks continue on Enter, brackets and quotes pair up, typing `**` over a selection wraps it, and pasting a web address over a selection makes a link
-- **Welcome note**: a short tour on first launch, and any time from Settings › Welcome Note
+- **Welcome**: a greeting on first launch with the way into a short hands-on tour, which is also under Settings › Welcome Note any time
+- **What's New**: after an update, the release notes for the versions you skipped
 - **Search in folder**: a search box above the file tree lists every matching line in the folder's notes; click one to jump to it
 - **Drag and drop**: drop a note to open it, a folder to browse it, or an image onto the editor to add it
 - **Open Recent** in the File menu, and **zoom** for the editor and preview text

@@ -861,6 +861,80 @@ body.resizing * {
   }
 }
 
+.modal.welcome {
+  width: min(520px, 100%);
+}
+
+.welcome-body {
+  padding-top: 28px;
+}
+
+.welcome-body h1 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.welcome-name {
+  background: var(--glow-text, var(--glow));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.welcome-lead {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.welcome-points {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.welcome-points li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bar);
+}
+
+.welcome-points svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.welcome-points strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.welcome-points span {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.welcome-points kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text);
+  font: 11px var(--font-mono, monospace);
+}
+
 .whats-new-release + .whats-new-release {
   margin-top: 18px;
   padding-top: 16px;

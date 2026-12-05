@@ -204,7 +204,11 @@ async function main() {
   await page.waitForSelector(".cm-content", { timeout: 120000 });
   await page.waitForTimeout(2500);
   check("the window draws its own title bar", (await page.locator(".toolbar.titlebar .win-buttons button").count()) === 3);
-  check("a fresh profile opens the welcome note, as a saved tab", JSON.stringify(await app.tabs()) === '[{"name":"Welcome.md","front":true,"unsaved":false}]', await app.tabs());
+  check("a fresh profile is greeted over a blank note", (await page.locator(".modal.welcome").count()) === 1 && JSON.stringify(await app.tabs()) === '[{"name":"Untitled.md","front":true,"unsaved":false}]', await app.tabs());
+  await page.locator(".modal.welcome button", { hasText: "Take the Tour" }).click();
+  await page.waitForTimeout(800);
+  check("Take the Tour closes the greeting", (await page.locator(".modal.welcome").count()) === 0);
+  check("and opens the welcome note in place of the blank one, as a saved tab", JSON.stringify(await app.tabs()) === '[{"name":"Welcome.md","front":true,"unsaved":false}]', await app.tabs());
   check("the welcome note is rendered", (await page.locator(".pane-preview h1").textContent()) === "Welcome to Marklet");
 
   console.log("\nOpen, edit, save");

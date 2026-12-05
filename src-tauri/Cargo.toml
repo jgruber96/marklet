@@ -1,6 +1,6 @@
 [package]
 name = "marklet"
-version = "0.7.4"
+version = "0.7.5"
 description = "Marklet — a Markdown editor"
 authors = ["DarkstarDEV"]
 license = "MIT"
