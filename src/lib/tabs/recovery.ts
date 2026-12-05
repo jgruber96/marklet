@@ -16,6 +16,12 @@ export interface RecoveryCopy {
   text: string;
   lineEnding: LineEnding;
   bom: boolean;
+  /**
+   * The file's text as the tab last loaded or saved it: what the unsaved changes were made to.
+   * If the file reads differently when the copy is restored, it was changed in the meantime, and
+   * saving the restored text must ask first. Missing in copies written before 0.8.0.
+   */
+  base?: string;
 }
 
 /** Copies are named `<run>-<tab>`; anything from another run was left behind by an unclean exit. */
@@ -45,7 +51,8 @@ const isCopy = (v: unknown): v is RecoveryCopy => {
     typeof c.untitledName === "string" &&
     typeof c.text === "string" &&
     (c.lineEnding === "\n" || c.lineEnding === "\r\n") &&
-    typeof c.bom === "boolean"
+    typeof c.bom === "boolean" &&
+    (c.base === undefined || typeof c.base === "string")
   );
 };
 

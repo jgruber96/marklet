@@ -88,6 +88,12 @@ md.renderer.rules.image = (tokens, idx, options, env, self) => {
 const hasScheme = (s: string) => /^[a-z][a-z0-9+.-]*:/i.test(s) && !isWindowsAbsolute(s);
 const isWindowsAbsolute = (s: string) => /^[a-z]:[\\/]/i.test(s) || s.startsWith("\\\\");
 
+/**
+ * The app's own protocol for local pictures (src-tauri/src/local_files.rs). It serves media files
+ * only and refuses network paths, so nothing a note contains can pull another file into the page.
+ */
+export const LOCAL_FILE_PROTOCOL = "localfile";
+
 /** Maps a relative or absolute file path in an image to a URL the web view can load. */
 export function resolveLocalSrc(src: string, baseDir: string | null): string {
   if (!isTauri() || hasScheme(src) || src.startsWith("#") || src.startsWith("//")) return src;
@@ -101,12 +107,12 @@ export function resolveLocalSrc(src: string, baseDir: string | null): string {
     if (!baseDir) return src;
     path = joinPath(baseDir, path);
   }
-  return convertFileSrc(path);
+  return convertFileSrc(path, LOCAL_FILE_PROTOCOL);
 }
 
-// DOMPurify's default URI allow-list plus `asset:`, which is how Tauri serves
-// local images on macOS.
-const ALLOWED_URI_REGEXP = /^(?:(?:https?|mailto|tel|asset|data):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i;
+// DOMPurify's default URI allow-list plus `localfile:`, which is how local
+// images are addressed on macOS and iOS.
+const ALLOWED_URI_REGEXP = /^(?:(?:https?|mailto|tel|localfile|data):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i;
 
 /**
  * Markdown → sanitized HTML for the preview. `docKey` identifies the open
@@ -137,8 +143,10 @@ function render(source: string, baseDir: string | null, fragment: boolean, inlin
   );
   const html = DOMPurify.sanitize(raw, {
     ALLOWED_URI_REGEXP,
-    FORBID_TAGS: ["style", "form"],
-    FORBID_ATTR: ["style"],
+    // An image map is a link the click handlers do not see (they look for <a>): it would load a
+    // web page in place of the app. The window refuses that too (navigation_guard in lib.rs).
+    FORBID_TAGS: ["style", "form", "map", "area"],
+    FORBID_ATTR: ["style", "usemap", "ismap"],
   });
   if (!env.slots.length) return html;
   const placeholder = new RegExp(`<(span|div) data-slot="${env.slotKey}-(\\d+)"></\\1>`, "g");

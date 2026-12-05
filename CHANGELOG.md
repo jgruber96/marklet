@@ -2,6 +2,18 @@
 
 What changed in each version of Marklet. Installed copies from 0.2.0 on update themselves.
 
+## Unreleased
+
+Safer with notes that come from someone else, and two fixes for not losing your own work.
+
+- **A second line of defence for notes you did not write:** the app now runs under a strict content security policy, so even if markup in a note got past the cleaner, it could not run as code.
+- **Pictures only, from places you opened:** notes can show picture, audio and video files, and nothing else on your computer. A note can no longer make Windows contact a network server by naming a picture on it; pictures on a network share appear once you have opened a note or folder from that share.
+- **The window stays on Marklet:** image maps are removed from notes, and the window refuses to load a web page in place of the app.
+- **HTML export embeds pictures only:** an image link that names some other file is no longer packed into the exported page.
+- **Marklet writes notes and pictures only:** it saves Markdown, text and HTML files, and picture files into a note's folder, and refuses any other kind.
+- Fixed: if an update failed to install, unsaved notes lost their crash protection until the next launch.
+- Fixed: restoring unsaved changes after a crash could overwrite a note you had since changed in another app. Marklet now asks before replacing the newer version.
+
 ## 0.7.5 (2026-12-04)
 
 - **What’s New:** after an update, Marklet shows what changed in the versions you skipped. Open it any time from the menu or the command palette.

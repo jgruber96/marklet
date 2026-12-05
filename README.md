@@ -62,6 +62,7 @@ npm run tauri dev
 ```bash
 npm test          # unit tests: paths, outline, tables, rendering and sanitizing, links, the update feed
 npm run smoke     # Windows: starts the real app and drives it through its main features
+npm run hostile   # Windows: opens a hostile note in a production build and tries what it could do
 ```
 
 The smoke test (`tests/smoke/run.mjs`) runs the app from source under its own identifier, so it never touches an installed Marklet's settings or files. It opens a scratch folder, edits and saves, edits a table in the Rich view, finds and replaces, uses the menus and Settings, searches the folder, drops an image, and kills the app to check that unsaved work is offered back. GitHub runs both on every push, and a release is not published unless they pass.
@@ -212,6 +213,18 @@ Run on macOS 13+ (Apple Silicon) with the first signed build (November 2026); re
 - [x] 13. Aurora redesign: indigo surfaces, a three-color glow, pop colors for Markdown structure and icons, rounded tabs and an icon toolbar
 - [x] 12. Find and replace: a search bar above the editor, from Ctrl/Cmd+F or the Edit menu
 - [x] 11. Rich view: a fourth view mode that hides Markdown symbols away from the cursor and draws images, bullets, task boxes, tables, math and diagrams in place, with Ctrl/Cmd+click to follow links; raw HTML stays as source there
+
+The security check (`tests/security/run.mjs`) needs a production build under the test identity first (`npm run tauri build -- --no-bundle --config tests/smoke/tauri.smoke.json`), because the content security policy is only applied to a built app. Run it before a release that touches rendering, the file commands or `tauri.conf.json`.
+
+## Security
+
+A note can come from anyone, and its content becomes HTML in the app's window. Three barriers stand between a note and your files, each independent of the others:
+
+1. **The cleaner.** Rendered Markdown passes through DOMPurify (`src/lib/preview/render.ts`): scripts, event handlers, frames, forms, styles and image maps are removed.
+2. **The content security policy** (`src-tauri/tauri.conf.json`). The window runs only the app's own script files: no inline script, no event-handler attributes, no `eval`. Markup that got past the cleaner could not run.
+3. **The file rules** (`src-tauri/src/local_files.rs`). Pictures in notes are served by the app's own `localfile` protocol, which serves picture, audio and video files only and refuses network paths (`\\server\share\…`) unless you have opened a note or folder from that share. The commands that write files write notes, exported pages and pictures, and nothing else.
+
+The window also refuses to load any page but the app itself (`navigation_guard` in `src-tauri/src/lib.rs`).
 
 ## Privacy
 

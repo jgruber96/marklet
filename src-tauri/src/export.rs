@@ -8,29 +8,21 @@ use base64::Engine;
 const MAX_INLINE_IMAGE: u64 = 20 * 1024 * 1024;
 
 /// Reads a local image as a `data:` URI for a standalone HTML export.
+///
+/// Pictures only, and under the same rules as showing them (see local_files.rs): an image link in
+/// a note that names some other file, such as a private key, must never be embedded in a page the
+/// user then sends to someone.
 #[tauri::command]
 pub async fn read_image_data_uri(path: String) -> Result<String, String> {
+    let mime = crate::local_files::check_media(&path)?;
+    if !mime.starts_with("image/") {
+        return Err(format!("{path} is not a picture"));
+    }
     let size = std::fs::metadata(&path).map_err(|e| format!("Could not read {path}: {e}"))?.len();
     if size > MAX_INLINE_IMAGE {
         return Err(format!("{path} is too large to embed"));
     }
     let bytes = std::fs::read(&path).map_err(|e| format!("Could not read {path}: {e}"))?;
-    let ext = std::path::Path::new(&path)
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    let mime = match ext.as_str() {
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "gif" => "image/gif",
-        "webp" => "image/webp",
-        "svg" => "image/svg+xml",
-        "bmp" => "image/bmp",
-        "ico" => "image/x-icon",
-        "avif" => "image/avif",
-        _ => "application/octet-stream",
-    };
     Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 

@@ -21,6 +21,8 @@ export interface UpdatePrompts {
   ask(spec: PromptSpec): Promise<boolean>;
   /** Shows a notice that stays up, with no buttons, while work is under way; null takes it down. */
   busy(spec: PromptSpec | null): void;
+  /** The install did not happen after all, and the app carries on: undo what `beforeInstall` prepared. */
+  installFailed(): void;
 }
 
 /** The release notes as Markdown: the tag message is a plain list, which already is Markdown. */
@@ -88,6 +90,9 @@ export async function checkForUpdate(
           await update.downloadAndInstall();
           // Windows closes the app for the installer; elsewhere the new version starts here.
           await relaunch();
+        } catch (err) {
+          prompts.installFailed();
+          throw err;
         } finally {
           prompts.busy(null);
         }

@@ -36,9 +36,9 @@ export async function pickExportPath(kind: ExportKind, docPath: string | null, n
   });
 }
 
-/** Local images in the preview are asset-protocol URLs; this recovers the file path. */
+/** Local images in the preview are addressed through the app's own protocol; this recovers the file path. */
 function assetUrlToPath(src: string): string | null {
-  const m = /^(?:https?:\/\/asset\.localhost\/|asset:\/\/localhost\/)(.+)$/.exec(src);
+  const m = /^(?:https?:\/\/localfile\.localhost\/|localfile:\/\/localhost\/)(.+)$/.exec(src);
   if (!m) return null;
   try {
     return decodeURIComponent(m[1]);

@@ -61,3 +61,16 @@ describe("preview rendering", () => {
     expect(renderInlineFragment("**b** and `c`", null)).toBe("<strong>b</strong> and <code>c</code>");
   });
 });
+
+describe("markup that could take the window somewhere else", () => {
+  it("drops image maps, which are links the click handlers do not see", () => {
+    const html = renderMarkdown('<img src="https://example.com/a.png" usemap="#m" ismap><map name="m"><area shape="rect" coords="0,0,900,900" href="https://example.com/"></map>', null);
+    expect(html).toContain("<img");
+    expect(html).not.toMatch(/<map|<area|usemap|ismap/i);
+  });
+
+  it("drops forms, frames and scripts", () => {
+    const html = renderMarkdown('<form action="https://example.com/"><input name="a"></form><iframe src="https://example.com/"></iframe><script>window.x = 1</script><a href="javascript:alert(1)">x</a>', null);
+    expect(html).not.toMatch(/<form|<iframe|<script|javascript:/i);
+  });
+});

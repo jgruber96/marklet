@@ -361,18 +361,27 @@ async function main() {
   check("HTML export builds a standalone page", html.includes("<h1") && html.includes("Exported") && html.includes("@font-face") && !html.includes("http://localhost"), html.length);
 
   console.log("\nCrash recovery");
+  // An edit to a saved note that never reaches the disk (autosave off), then a new note.
+  await app.menu("Settings", "Autosave");
+  await page.locator(".tab", { hasText: "Note.md" }).click();
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type(" Edited before the crash.");
   await app.menu("File", "New");
   await page.locator(".cm-content").click();
   await page.keyboard.type("Unsaved smoke text.");
   await page.waitForTimeout(1600);
   const copies = () => (existsSync(recoveryDir) ? readdirSync(recoveryDir).filter((f) => f.endsWith(".json")) : []);
-  check("an unsaved note gets a recovery copy", copies().length === 1, copies());
+  check("each unsaved note gets a recovery copy", copies().length === 2, copies());
   check("no errors in the app so far", errors.length === 0, errors.slice(0, 3));
   check("(the test can see the app's process)", appRunning());
   await browser.close().catch(() => {});
   stopApp(); // the "crash"
   await sleep(2000);
-  check("the copy survives the app being killed", copies().length === 1, copies());
+  check("the copies survive the app being killed", copies().length === 2, copies());
+  // Meanwhile the saved note is changed in another app: that version is newer than the recovery copy.
+  const NEWER = "# Newer\n\nChanged in another app after the crash.\n";
+  writeFileSync(notePath, NEWER);
 
   ({ browser, page } = await startApp());
   await page.waitForTimeout(4000); // the app is showing its native Restore prompt
@@ -388,6 +397,17 @@ async function main() {
   const restored = (await app.tabs()).find((t) => t.name.startsWith("Untitled"));
   check("the note comes back as an unsaved tab", restored?.unsaved === true && restored.front, await app.tabs());
   check("with its text", (await app.line("Unsaved smoke text.")) !== null);
+  await page.locator(".tab", { hasText: "Note.md" }).click();
+  await page.waitForTimeout(500);
+  check("the edited note comes back unsaved, with the edit", (await app.tabs()).find((t) => t.name === "Note.md")?.unsaved === true && (await app.line("Edited before the crash.")) !== null, await app.tabs());
+  check("restoring leaves the newer file on disk alone", read() === NEWER, read());
+  // Saving the restored text would replace the newer file: Marklet asks first (the stand-in answers Reload).
+  await save();
+  await page.waitForTimeout(800);
+  const askedOnSave = await page.evaluate(() => window.__dialogs ?? []);
+  check("saving over a file changed since the crash asks first", askedOnSave.some((m) => /changed on disk/.test(m)), askedOnSave);
+  check("and the newer file is not overwritten", read() === NEWER, read());
+  check("choosing Reload shows the newer version", (await app.line("Changed in another app after the crash.")) !== null && (await app.tabs()).find((t) => t.name === "Note.md")?.unsaved === false, await app.tabs());
   // A normal quit ("Don't Save"): nothing may be left to recover.
   await page.evaluate(() => void window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://close-requested", payload: null }).catch(() => {}));
   let exited = false;

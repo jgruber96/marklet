@@ -17,6 +17,7 @@ pub struct FileContents {
 
 #[tauri::command]
 pub fn read_file(path: String) -> Result<FileContents, String> {
+    crate::local_files::trust_share_of(&path);
     let bytes = std::fs::read(&path).map_err(|e| format!("Could not read {path}: {e}"))?;
     let raw = String::from_utf8(bytes).map_err(|_| format!("{path} is not valid UTF-8"))?;
     let bom = raw.starts_with(BOM);
@@ -31,6 +32,8 @@ pub fn read_file(path: String) -> Result<FileContents, String> {
 
 #[tauri::command]
 pub fn write_file(path: String, text: String, line_ending: String, bom: bool) -> Result<(), String> {
+    crate::local_files::check_text_target(&path)?;
+    crate::local_files::trust_share_of(&path);
     let mut out = String::with_capacity(text.len() + 8);
     if bom {
         out.push_str(BOM);
@@ -83,6 +86,7 @@ pub fn is_skipped_dir(name: &str) -> bool {
 /// Folders without any Markdown file inside are left out.
 #[tauri::command]
 pub async fn list_folder(root: String) -> Result<Vec<TreeNode>, String> {
+    crate::local_files::trust_share_of(&root);
     let mut budget = MAX_FILES;
     list_dir(Path::new(&root), 0, &mut budget).map_err(|e| format!("Could not read {root}: {e}"))
 }
@@ -120,6 +124,7 @@ fn path_string(path: &Path) -> String {
 /// Creates an empty file (and any missing parent folders); fails if it exists.
 #[tauri::command]
 pub fn create_file(path: String) -> Result<(), String> {
+    crate::local_files::check_text_target(&path)?;
     let target = Path::new(&path);
     if let Some(parent) = target.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("Could not create {}: {e}", parent.display()))?;
@@ -138,6 +143,10 @@ pub fn create_file(path: String) -> Result<(), String> {
 /// Renames a file or folder; refuses to overwrite anything already at `to`.
 #[tauri::command]
 pub fn rename_path(from: String, to: String) -> Result<(), String> {
+    // A note stays a note: renaming a file may not turn it into another kind of file. Folders are free.
+    if Path::new(&from).is_file() {
+        crate::local_files::check_text_target(&to)?;
+    }
     // A case-only rename names the same file on Windows and macOS, so it is allowed.
     let case_only = from.to_lowercase() == to.to_lowercase();
     if !case_only && Path::new(&to).exists() {
@@ -207,6 +216,7 @@ pub async fn save_image(dir: String, name: String, data: String) -> Result<Strin
     if bytes.len() > MAX_IMAGE_BYTES {
         return Err("That image is too large to paste (the limit is 25 MB).".into());
     }
+    crate::local_files::check_picture_name(&name)?;
     write_unique(&dir, &name, &bytes)
 }
 
@@ -214,6 +224,8 @@ pub async fn save_image(dir: String, name: String, data: String) -> Result<Strin
 #[tauri::command]
 pub async fn import_image(dir: String, source: String) -> Result<String, String> {
     let src = Path::new(&source);
+    // Only pictures are copied, so this cannot be used to read some other file into the notes folder.
+    crate::local_files::check_picture_name(src.file_name().and_then(|n| n.to_str()).unwrap_or(""))?;
     let size = std::fs::metadata(src).map_err(|e| format!("Could not read {source}: {e}"))?.len();
     if size > MAX_IMAGE_BYTES as u64 {
         return Err("That image is too large to add (the limit is 25 MB).".into());

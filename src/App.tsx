@@ -220,7 +220,7 @@ export default function App() {
       try {
         if (unsaved && tab.recovered !== text) {
           const { path, untitledName, lineEnding, bom } = tab.doc;
-          await writeRecovery(tab.id, { path, untitledName, text, lineEnding, bom });
+          await writeRecovery(tab.id, { path, untitledName, text, lineEnding, bom, base: path && !tab.missing ? tab.doc.savedText : undefined });
           tab.recovered = text;
         } else if (!unsaved && tab.recovered !== undefined) {
           await removeRecovery(tab.id);
@@ -259,12 +259,17 @@ export default function App() {
       });
       if (restore) {
         for (const copy of copies) {
+          // The restored text counts as changes to the file as it was when they were made (copy.base),
+          // not as it is now. If the file was changed since (in another app, after the crash), saving
+          // finds that out (clearToSave) and asks before replacing the newer version.
           let tab = copy.path ? findTab(copy.path) : undefined;
           if (tab) {
+            if (copy.base !== undefined) tab.doc = { ...tab.doc, savedText: copy.base };
             replaceText(tab, copy.text);
           } else if (copy.path) {
             try {
-              tab = addTab((await readDoc(copy.path)).doc, copy.text);
+              const { doc } = await readDoc(copy.path);
+              tab = addTab(copy.base !== undefined ? { ...doc, savedText: copy.base } : doc, copy.text);
             } catch {
               // The file itself is gone: the text comes back as an unsaved tab that saves to the old place.
               tab = addTab({ path: copy.path, lineEnding: copy.lineEnding, bom: copy.bom, savedText: "", untitledName: "" }, copy.text);
@@ -924,6 +929,13 @@ export default function App() {
     checkForUpdate(manual, () => actions.current.readyToRestart(), (fn) => exclusive(fn, true), {
       ask: askInApp,
       busy: (spec) => setPrompt(spec && { spec, answer: () => {} }),
+      // The app was made ready to restart (recovery copies dropped) but is still running:
+      // go back to keeping them, or unsaved tabs would have no safety net until the next launch.
+      installFailed: () => {
+        leaving.current = false;
+        for (const tab of tabs.current) tab.recovered = undefined;
+        void syncRecovery();
+      },
     });
 
   /** Help › What's New: the notes for the version that is running. */

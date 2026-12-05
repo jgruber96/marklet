@@ -8,6 +8,7 @@
 mod export;
 mod fs;
 mod launch;
+mod local_files;
 #[cfg(desktop)]
 mod menu;
 mod recovery;
@@ -45,9 +46,32 @@ fn all_users_install() -> bool {
     )
 }
 
+/// Keeps the window on the app itself. Links in a note are opened by the front end in the browser;
+/// if anything else ever tries to load another page into the window (an image map in a note, say),
+/// it is refused here, so the app's own interface can never be replaced by a web page.
+fn navigation_guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri::plugin::Builder::new("navigation-guard")
+        .on_navigation(|_webview, url| {
+            let host = url.host_str().unwrap_or("");
+            match url.scheme() {
+                "tauri" | "about" => true,
+                "http" | "https" if host == "tauri.localhost" => true,
+                // The dev server, when running from source.
+                "http" if cfg!(debug_assertions) && host == "localhost" => true,
+                _ => false,
+            }
+        })
+        .build()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default();
+    let builder = tauri::Builder::default()
+        .plugin(navigation_guard())
+        // Pictures in notes: see local_files.rs.
+        .register_asynchronous_uri_scheme_protocol(local_files::SCHEME, |_context, request, responder| {
+            std::thread::spawn(move || responder.respond(local_files::serve(&request)));
+        });
 
     // Must be registered first, so a second launch exits before doing anything else.
     #[cfg(desktop)]

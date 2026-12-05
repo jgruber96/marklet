@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "smoke": "node tests/smoke/run.mjs",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "hostile": "node tests/security/run.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
