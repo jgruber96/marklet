@@ -15,7 +15,7 @@ Everything needed to build a support and marketing site for Marklet that matches
 | **Category** | Productivity |
 | **Price / account** | Free. No account, no sign-in, no subscription. |
 | **Current version** | 0.7.0 (Nov 13, 2026). 1.0 is planned once 0.7.0 has been in daily use for a while. |
-| **Platforms** | Windows 10/11 (x64) and macOS 13 Ventura or later on Apple Silicon, released. **iPhone and iPad (iOS / iPadOS 17+, one universal app) are in development for the App Store** (`docs/IOS-BRIEF.md`). |
+| **Platforms** | Windows 10/11 (x64) and macOS 13.3 Ventura or later on Apple Silicon, released. **iPhone and iPad (iOS / iPadOS 17+, one universal app) are in development for the App Store** (`docs/IOS-BRIEF.md`). |
 | **Support** | support@darkstardev.us |
 | **License** | MIT. Bundled Inter and JetBrains Mono fonts are under the SIL Open Font License. |
 | **Source and downloads** | https://github.com/jgruber96/marklet · releases: https://github.com/jgruber96/marklet/releases/latest |
@@ -265,7 +265,7 @@ Mobile screenshots should come from the iOS app itself (on iOS there is no glow 
 | Editor | CodeMirror 6 |
 | Rendering | markdown-it, Shiki (code), KaTeX (math), Mermaid (diagrams), DOMPurify (sanitizing) |
 | Bundle identifier | `us.darkstardev.marklet` |
-| Minimum OS | Windows 10 (x64, WebView2 runtime, built into Windows 11); macOS 13 Ventura on Apple Silicon (no Intel build); iOS and iPadOS 17 (iPhone and iPad, one universal app) |
+| Minimum OS | Windows 10 (x64, WebView2 runtime, built into Windows 11); macOS 13.3 Ventura on Apple Silicon (no Intel build); iOS and iPadOS 17 (iPhone and iPad, one universal app) |
 | Download sizes (0.7.0) | Windows installer (`.exe`) 7.5 MB, `.msi` 9.2 MB; Mac `.dmg` 10.6 MB |
 | Mac signing | Developer ID Application certificate, notarized and stapled by Apple; opens without a warning |
 | Windows signing | Not code-signed: SmartScreen asks once on first install ("More info" › "Run anyway") |

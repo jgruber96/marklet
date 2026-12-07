@@ -268,8 +268,11 @@ export default function App() {
             replaceText(tab, copy.text);
           } else if (copy.path) {
             try {
-              const { doc } = await readDoc(copy.path);
-              tab = addTab(copy.base !== undefined ? { ...doc, savedText: copy.base } : doc, copy.text);
+              const { doc, text: onDisk } = await readDoc(copy.path);
+              // No base: the file was missing when the copy was made (or the copy predates 0.8.0). A file that
+              // is there now with other text was written since, so it too must be asked about before it is replaced.
+              const base = copy.base ?? (onDisk === copy.text ? onDisk : "");
+              tab = addTab({ ...doc, savedText: base }, copy.text);
             } catch {
               // The file itself is gone: the text comes back as an unsaved tab that saves to the old place.
               tab = addTab({ path: copy.path, lineEnding: copy.lineEnding, bom: copy.bom, savedText: "", untitledName: "" }, copy.text);
@@ -434,10 +437,14 @@ export default function App() {
     if (!tab.doc.path || tab.missing) return true;
     try {
       if ((await readDoc(tab.doc.path)).text === tab.doc.savedText) return true;
-    } catch {
+    } catch (err) {
       if (!auto) return true;
-      tab.missing = true;
-      updateDirty(tab);
+      // Only a file that is really gone counts as missing (OS errors 2 and 3: no such file, no such folder).
+      // One that is briefly locked by a sync tool or a virus scanner is tried again at the next autosave.
+      if (/\(os error [23]\)/.test(String(err))) {
+        tab.missing = true;
+        updateDirty(tab);
+      }
       return false;
     }
     await reloadTab(tab);

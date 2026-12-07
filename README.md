@@ -4,7 +4,7 @@ A desktop Markdown editor for Windows and macOS (Apple Silicon), built with Taur
 
 ![Marklet in dark mode: file tree and outline on the left, Markdown source and live preview side by side](docs/screenshots/split-dark.png)
 
-**[Download](https://github.com/jgruber96/marklet/releases/latest)** for Windows (the `.exe` installer, about 7 MB) or macOS 13+ on Apple Silicon (the `.dmg`, about 10 MB).
+**[Download](https://github.com/jgruber96/marklet/releases/latest)** for Windows (the `.exe` installer, about 7 MB) or macOS 13.3+ on Apple Silicon (the `.dmg`, about 10 MB).
 
 ## Features
 
@@ -184,7 +184,7 @@ Ctrl on Windows, Cmd on macOS and on an iPad or iPhone keyboard. Ctrl+Tab switch
 
 ## macOS test checklist
 
-Run on macOS 13+ (Apple Silicon) with the first signed build (November 2026); repeat it for changes that touch menus, files or export. On the Mac, the toolbar doubles as the title bar (the system title bar is see-through, with the window buttons over the toolbar's left end) and the menus stay in the system menu bar; the popup app menu and drawn window buttons are Windows-only.
+Run on macOS 13.3+ (Apple Silicon) with the first signed build (November 2026); repeat it for changes that touch menus, files or export. On the Mac, the toolbar doubles as the title bar (the system title bar is see-through, with the window buttons over the toolbar's left end) and the menus stay in the system menu bar; the popup app menu and drawn window buttons are Windows-only.
 
 - [x] The signed, notarized app opens without a Gatekeeper warning
 - [x] The app menu holds Settings (Theme, Accent Color, Autosave) and Quit; Cmd+C/V/X/Z work in the editor

@@ -94,7 +94,11 @@ pub fn check_picture_name(name: &str) -> Result<(), String> {
 /// paths (`\\.\…`, `\\?\…` other than a disk or `UNC`) give an empty string,
 /// which is never trusted. None for an ordinary path.
 fn network_root(path: &str) -> Option<String> {
-    let path = path.replace('/', "\\");
+    let mut path = path.replace('/', "\\");
+    // `\??\…` is the same namespace as `\\?\…`, spelled the kernel's way; Windows opens both.
+    if let Some(inner) = path.strip_prefix("\\??\\") {
+        path = format!("\\\\?\\{inner}");
+    }
     if !path.starts_with("\\\\") {
         return None;
     }
@@ -154,6 +158,9 @@ pub fn check_media(path: &str) -> Result<&'static str, String> {
 /// The most of a file sent for one ranged request (video and audio are fetched in pieces).
 const MAX_RANGE: u64 = 4 * 1024 * 1024;
 
+/// The largest file sent whole, for a request with no range.
+const MAX_WHOLE: u64 = 256 * 1024 * 1024;
+
 /// `bytes=a-b`, `bytes=a-` or `bytes=-n` against a file of `len` bytes: the first and last byte to send.
 fn parse_range(value: &str, len: u64) -> Option<(u64, u64)> {
     let spec = value.trim().strip_prefix("bytes=")?;
@@ -204,6 +211,9 @@ pub fn serve(request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
 
     let range = request.headers().get(header::RANGE).and_then(|v| v.to_str().ok());
     let (first, last, partial) = match range {
+        // A picture is asked for whole. A file too big to be one (a long video named as a picture)
+        // is refused rather than read into memory in one piece.
+        None if len > MAX_WHOLE => return status(StatusCode::PAYLOAD_TOO_LARGE),
         None => (0, len.saturating_sub(1), false),
         Some(value) => match parse_range(value, len) {
             Some((first, last)) => (first, last.min(first + MAX_RANGE - 1), true),
@@ -241,6 +251,10 @@ mod tests {
         assert_eq!(network_root(r"\\Server\Share\notes\a.png").as_deref(), Some(r"\\server\share"));
         assert_eq!(network_root("//server/share/a.png").as_deref(), Some(r"\\server\share"));
         assert_eq!(network_root(r"\\?\UNC\server\share\a.png").as_deref(), Some(r"\\server\share"));
+        assert_eq!(network_root(r"\??\UNC\server\share\a.png").as_deref(), Some(r"\\server\share"));
+        assert_eq!(network_root("/??/unc/server/share/a.png").as_deref(), Some(r"\\server\share"));
+        assert_eq!(network_root(r"\??\GLOBALROOT\Device\Mup\server\share\a.png").as_deref(), Some(""));
+        assert_eq!(network_root(r"\??\C:\Users\me\a.png"), None);
         assert_eq!(network_root(r"\\server@SSL\DavWWWRoot\a.png").as_deref(), Some(r"\\server@ssl\davwwwroot"));
     }
 

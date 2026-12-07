@@ -59,7 +59,7 @@
     "copyright": "DarkstarDEV",
     "category": "Productivity",
     "macOS": {
-      "minimumSystemVersion": "13.0"
+      "minimumSystemVersion": "13.3"
     },
     "shortDescription": "Markdown editor",
     "icon": [

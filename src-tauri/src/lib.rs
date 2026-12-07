@@ -170,7 +170,8 @@ pub fn run() {
         #[cfg(any(target_os = "macos", target_os = "ios"))]
         if let tauri::RunEvent::Opened { urls } = _event {
             let files = urls.into_iter().filter_map(|u| u.to_file_path().ok());
-            let files = files.map(|p| p.to_string_lossy().into_owned()).collect();
+            // Only kinds Marklet can save back: anything else would open and then refuse every save.
+            let files = files.map(|p| p.to_string_lossy().into_owned()).filter(|p| local_files::check_text_target(p).is_ok()).collect();
             launch::open_files(_app, files);
         }
     });

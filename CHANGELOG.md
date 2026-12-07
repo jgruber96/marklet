@@ -11,6 +11,11 @@ The release candidate for 1.0: fixes only.
 - **Mac:** Ctrl+P, Ctrl+N, Ctrl+F, Ctrl+H, Ctrl+T and Ctrl+W are the Mac's own text keys again. Marklet's shortcuts there use Cmd only; Ctrl+Tab still switches tabs.
 - **Saving is sturdier:** two notes with the same name and different extensions can no longer trip over each other while saving, a note that is a link to a file elsewhere stays a link, and the saved text is on the disk before it replaces the old version.
 - Fixed: `marklet notes.md` typed in a terminal while Marklet was already open looked for the file in the wrong folder.
+- **Closed a gap in the network-picture block:** one unusual spelling of a network path still got through in 0.8.0.
+- Fixed: a note that a sync tool or virus scanner had locked for a moment could stop autosaving until it was saved by hand.
+- Fixed: restoring unsaved text for a note that had been deleted, and then recreated by another app, could replace the new file without asking.
+- A private note keeps its access mode when saved (Mac), and temp files left by a crash in the middle of a save are cleared the next time the note is opened.
+- Mac: Open With now offers Marklet only files it can save back (Markdown, text and HTML). Marklet needs macOS 13.3 or later.
 
 ## 0.8.0 (2026-12-04)
 

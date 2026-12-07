@@ -159,6 +159,11 @@ try {
   check("nor through Markdown image syntax", (await loaded(page, '.markdown-body img[alt="unc-md"]')) === false);
   const status = await page.evaluate(async (url) => (await fetch(url).catch(() => ({ status: "blocked" }))).status, `http://localfile.localhost/${enc(wallpaper)}`);
   check("the protocol itself refuses that share", status === 403 || status === "blocked", status);
+  // Other spellings of the same network path that Windows also opens.
+  for (const spelling of [wallpaper.replace(/^\\\\/, "\\??\\UNC\\"), wallpaper.replace(/^\\\\/, "\\\\?\\UNC\\"), wallpaper.replace(/^\\\\/, "/??/UNC/").replace(/\\/g, "/")]) {
+    const got = await page.evaluate(async (url) => (await fetch(url).catch(() => ({ status: "blocked" }))).status, `http://localfile.localhost/${enc(spelling)}`);
+    check(`and refuses it spelled ${spelling.slice(0, 9)}…`, got === 403 || got === "blocked", got);
+  }
   check("the image map is removed", (await page.locator(".markdown-body map, .markdown-body area, .markdown-body [usemap]").count()) === 0);
   check("scripts and event handlers in the note did not run", (await page.evaluate(() => window.__pwned ?? null)) === null, await page.evaluate(() => window.__pwned));
 

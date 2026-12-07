@@ -19,6 +19,7 @@ pub struct FileContents {
 pub fn read_file(path: String) -> Result<FileContents, String> {
     crate::local_files::trust_share_of(&path);
     let bytes = std::fs::read(&path).map_err(|e| format!("Could not read {path}: {e}"))?;
+    sweep_stale_temp_files(Path::new(&path));
     let raw = String::from_utf8(bytes).map_err(|_| format!("{path} is not valid UTF-8"))?;
     let bom = raw.starts_with(BOM);
     let body = raw.strip_prefix(BOM).unwrap_or(&raw);
@@ -55,6 +56,11 @@ pub fn write_file(path: String, text: String, line_ending: String, bom: bool) ->
         use std::io::Write;
         let mut file = std::fs::File::create(&tmp)?;
         file.write_all(out.as_bytes())?;
+        // The new file takes the old one's place, so it takes its access mode too (a private note stays private).
+        #[cfg(unix)]
+        if let Ok(meta) = std::fs::metadata(&target) {
+            let _ = file.set_permissions(meta.permissions());
+        }
         // On the disk before it takes the note's place, so a power cut cannot leave an empty note.
         file.sync_all()
     })();
@@ -66,6 +72,25 @@ pub fn write_file(path: String, text: String, line_ending: String, bom: bool) ->
         let _ = std::fs::remove_file(&tmp);
         format!("Could not save {path}: {e}")
     })
+}
+
+/// Removes save temp files for `note` that a crash or power cut left beside it. Only ones
+/// more than a minute old, so a save in progress (here or in another window) is left alone.
+fn sweep_stale_temp_files(note: &Path) {
+    let (Some(dir), Some(name)) = (note.parent(), note.file_name().and_then(|n| n.to_str())) else { return };
+    let prefix = format!(".{name}.");
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let file = entry.file_name();
+        let Some(file) = file.to_str() else { continue };
+        if !file.starts_with(&prefix) || !file.ends_with(".marklet-tmp") {
+            continue;
+        }
+        let old = entry.metadata().and_then(|m| m.modified()).ok().and_then(|at| at.elapsed().ok()).is_some_and(|age| age.as_secs() > 60);
+        if old {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
 }
 
 /// A temp file next to `target` that no other save uses: the whole file name is kept
