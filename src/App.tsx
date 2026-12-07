@@ -1015,7 +1015,14 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const mod = e.ctrlKey || e.metaKey;
+      // The shortcut key is ⌘ on Apple keyboards and Ctrl elsewhere. On a Mac, Ctrl+P, Ctrl+N, Ctrl+F
+      // and the like are text keys (previous line, next line, forward…) and stay with the editor.
+      const mod = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+      // Ctrl+Tab switches tabs on every platform.
+      if (e.key === "Tab" && e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        return run(e.shiftKey ? "prev-tab" : "next-tab");
+      }
       // Focus mode: F11, or Ctrl/Cmd+Shift+Enter (F11 belongs to the system on a Mac).
       if (!e.altKey && ((e.key === "F11" && !mod && !e.shiftKey) || (e.key === "Enter" && mod && e.shiftKey))) {
         e.preventDefault();
@@ -1046,8 +1053,7 @@ export default function App() {
         return actions.current.findInFolder();
       }
       let id: string | null;
-      if (key === "tab" && e.ctrlKey) id = e.shiftKey ? "prev-tab" : "next-tab";
-      else if (e.shiftKey) id = ({ s: "save-as", o: "open-folder", e: "export-html" } as Record<string, string>)[key] ?? null;
+      if (e.shiftKey) id = ({ s: "save-as", o: "open-folder", e: "export-html" } as Record<string, string>)[key] ?? null;
       else id = ({ n: "new", o: "open", s: "save", w: "close-tab", p: "export-pdf", f: "find", h: "find" } as Record<string, string>)[key] ?? null;
       if (!id) return;
       e.preventDefault();

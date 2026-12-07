@@ -69,7 +69,7 @@ describe("word count", () => {
   });
 });
 
-import { addColumn, addRow, cleanCell, parseTable, removeColumn, removeRow, serializeTable } from "../src/lib/editor/tableModel";
+import { addColumn, addRow, cleanCell, isAligned, parseTable, removeColumn, removeRow, replaceCell, serializeTable, smallestChange, writeCell } from "../src/lib/editor/tableModel";
 
 describe("tables edited in the Rich view", () => {
   const source = ["| Name | Qty |", "| :-- | --: |", "| **Tea** | 2 |", "| a \\| b | 10"].join("\n");
@@ -86,6 +86,65 @@ describe("tables edited in the Rich view", () => {
     const text = serializeTable(model);
     expect(text).toBe(["| Name    | Qty |", "| :------ | --: |", "| **Tea** |   2 |", "| a \\| b  |  10 |"].join("\n"));
     expect(parseTable(text)).toEqual(model);
+  });
+  it("keeps cells beyond the last column instead of dropping them", () => {
+    const wide = "| a | b |\n| - | - |\n| 1 | 2 | three | four |\n| 5 | 6 |";
+    const model = parseTable(wide)!;
+    expect(model.rows).toEqual([["a", "b"], ["1", "2"], ["5", "6"]]);
+    expect(model.extra).toEqual([[], ["three", "four"], []]);
+    expect(serializeTable(model)).toBe("| a   | b   |\n| --- | --- |\n| 1   | 2   | three | four |\n| 5   | 6   |");
+    addRow(model, 0);
+    removeRow(model, 3);
+    addColumn(model, 0);
+    expect(serializeTable(model)).toBe("| a   |     | b   |\n| --- | --- | --- |\n|     |     |     |\n| 1   |     | 2   | three | four |");
+    // Typing in a cell of such a table changes that cell alone.
+    const typed = parseTable(wide)!;
+    typed.rows[1][1] = "22";
+    expect(writeCell(wide, typed, 1, 1)).toBe("| a | b |\n| - | - |\n| 1 | 22 | three | four |\n| 5 | 6 |");
+  });
+  it("changes only the edited cell of a table laid out by hand", () => {
+    const hand = "Name|Qty\n:--|--:\n**Tea**   |2\n  a \\| b |  10  |";
+    expect(isAligned(hand)).toBe(false);
+    expect(replaceCell(hand, 1, 0, "Coffee")).toBe("Name|Qty\n:--|--:\nCoffee   |2\n  a \\| b |  10  |");
+    expect(replaceCell(hand, 2, 1, "7")).toBe("Name|Qty\n:--|--:\n**Tea**   |2\n  a \\| b |  7  |");
+    expect(replaceCell(hand, 0, 1, "Count")).toBe("Name|Count\n:--|--:\n**Tea**   |2\n  a \\| b |  10  |");
+    // An emptied cell and a filled empty cell.
+    expect(replaceCell("| a | b |\n|---|---|\n| 1 | 2 |", 1, 0, "")).toBe("| a | b |\n|---|---|\n|  | 2 |");
+    expect(replaceCell("| a | b |\n|---|---|\n|| 2 |", 1, 0, "x")).toBe("| a | b |\n|---|---|\n| x | 2 |");
+    // A short row has no such cell: the table is lined up instead, and nothing is lost.
+    const short = "| a | b |\n|---|---|\n| 1 |";
+    expect(replaceCell(short, 1, 1, "x")).toBeNull();
+    const model = parseTable(short)!;
+    model.rows[1][1] = "x";
+    expect(writeCell(short, model, 1, 1)).toBe("| a   | b   |\n| --- | --- |\n| 1   | x   |");
+  });
+  it("keeps a lined-up table lined up, touching only what moved", () => {
+    const aligned = "| a   | b   |\n| --- | --- |\n| one | 2   |\n| x   | y   |";
+    expect(isAligned(aligned)).toBe(true);
+    const model = parseTable(aligned)!;
+    model.rows[1][1] = "20";
+    const next = writeCell(aligned, model, 1, 1);
+    expect(next).toBe("| a   | b   |\n| --- | --- |\n| one | 20  |\n| x   | y   |");
+    const change = smallestChange(aligned, next);
+    expect(aligned.slice(0, change.from) + change.insert + aligned.slice(change.to)).toBe(next);
+    expect(change.to - change.from + change.insert.length).toBeLessThanOrEqual(3);
+    expect(smallestChange("abc", "abc")).toEqual({ from: 3, to: 3, insert: "" });
+    expect(smallestChange("aa", "aaa")).toEqual({ from: 2, to: 2, insert: "a" });
+    expect(smallestChange("aaa", "aa")).toEqual({ from: 2, to: 3, insert: "" });
+  });
+  it("reads back whatever a cell edit writes", () => {
+    const sources = ["Name|Qty\n:--|--:\n**Tea**   |2\n  a \\| b |  10  |", "| a | b |\n|---|:-:|\n| 1 | 2 | 3 |\n|  |  |", "a | b\n- | -\n1 | 2"];
+    for (const src of sources) {
+      parseTable(src)!.rows.forEach((cells, r) =>
+        cells.forEach((_, c) => {
+          for (const text of ["", "x", "long \\| text here"]) {
+            const model = parseTable(src)!;
+            model.rows[r][c] = text;
+            expect(parseTable(writeCell(src, model, r, c))).toEqual(model);
+          }
+        }),
+      );
+    }
   });
   it("adds and removes rows and columns, keeping the header and one of each", () => {
     const model = parseTable("| a |\n| - |\n| 1 |")!;

@@ -15,12 +15,19 @@ use crate::fs::is_markdown;
 #[derive(Default)]
 pub struct LaunchFiles(Mutex<(Vec<String>, bool)>);
 
-/// Markdown files among command-line arguments (the first is the program).
+/// Markdown files among command-line arguments (the first is the program). A relative
+/// path is read against `cwd`, the folder the command was run in: for a second launch
+/// that is the new process's folder, not the running app's.
 #[cfg(desktop)]
-pub fn files_from_args(args: impl IntoIterator<Item = String>) -> Vec<String> {
+pub fn files_from_args(args: impl IntoIterator<Item = String>, cwd: Option<&Path>) -> Vec<String> {
     args.into_iter()
         .skip(1)
-        .filter(|a| !a.starts_with('-') && is_markdown(Path::new(a)) && Path::new(a).is_file())
+        .filter(|a| !a.starts_with('-'))
+        .map(|a| match cwd {
+            Some(dir) if Path::new(&a).is_relative() => dir.join(&a).to_string_lossy().into_owned(),
+            _ => a,
+        })
+        .filter(|a| is_markdown(Path::new(a)) && Path::new(a).is_file())
         .collect()
 }
 
@@ -134,8 +141,8 @@ pub mod cold_open {
 /// A second launch (double-clicking another file) forwards its files here and
 /// brings the existing window forward.
 #[cfg(desktop)]
-pub fn on_second_instance(app: &AppHandle, args: Vec<String>, _cwd: String) {
-    open_files(app, files_from_args(args));
+pub fn on_second_instance(app: &AppHandle, args: Vec<String>, cwd: String) {
+    open_files(app, files_from_args(args, Some(Path::new(&cwd))));
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
         let _ = window.set_focus();

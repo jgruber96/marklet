@@ -46,13 +46,36 @@ pub fn write_file(path: String, text: String, line_ending: String, bom: bool) ->
 
     // Write to a sibling temp file, then rename over the target so a crash
     // mid-write never leaves a truncated document.
-    let target = Path::new(&path);
-    let tmp = target.with_extension("marklet-tmp");
-    std::fs::write(&tmp, out.as_bytes()).map_err(|e| format!("Could not write {path}: {e}"))?;
-    std::fs::rename(&tmp, target).map_err(|e| {
+    // A note that is a symbolic link stays one: the file it points to is the one replaced.
+    let named = Path::new(&path);
+    let is_link = std::fs::symlink_metadata(named).is_ok_and(|m| m.file_type().is_symlink());
+    let target = if is_link { std::fs::canonicalize(named).unwrap_or_else(|_| named.to_path_buf()) } else { named.to_path_buf() };
+    let tmp = temp_sibling(&target);
+    let written = (|| {
+        use std::io::Write;
+        let mut file = std::fs::File::create(&tmp)?;
+        file.write_all(out.as_bytes())?;
+        // On the disk before it takes the note's place, so a power cut cannot leave an empty note.
+        file.sync_all()
+    })();
+    if let Err(e) = written {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(format!("Could not write {path}: {e}"));
+    }
+    std::fs::rename(&tmp, &target).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
         format!("Could not save {path}: {e}")
     })
+}
+
+/// A temp file next to `target` that no other save uses: the whole file name is kept
+/// (`a.md` and `a.markdown` differ), with this process and a counter added.
+fn temp_sibling(target: &Path) -> std::path::PathBuf {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let name = target.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    target.with_file_name(format!(".{name}.{}-{n}.marklet-tmp", std::process::id()))
 }
 
 /// One row of the workspace tree: a Markdown file, or a folder that holds some.
@@ -349,6 +372,45 @@ fn search_text(path: &str, text: &str, needle: &[char], hits: &mut Vec<SearchHit
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saving_uses_its_own_temp_file_and_leaves_none_behind() {
+        let dir = std::env::temp_dir().join(format!("marklet-test-save-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // Notes that differ only in extension must not share a temp file.
+        assert_ne!(temp_sibling(&dir.join("a.md")), temp_sibling(&dir.join("a.markdown")));
+        assert_ne!(temp_sibling(&dir.join("a.md")), temp_sibling(&dir.join("a.md")));
+
+        let note = dir.join("a.md");
+        write_file(note.to_string_lossy().into_owned(), "one
+two
+".into(), "
+".into(), false).unwrap();
+        assert_eq!(std::fs::read(&note).unwrap(), b"one
+two
+");
+        let names: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        assert_eq!(names, ["a.md"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn saving_a_linked_note_keeps_the_link() {
+        let dir = std::env::temp_dir().join(format!("marklet-test-link-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("real")).unwrap();
+        let real = dir.join("real").join("note.md");
+        std::fs::write(&real, "old").unwrap();
+        let link = dir.join("link.md");
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        write_file(link.to_string_lossy().into_owned(), "new".into(), "
+".into(), false).unwrap();
+        assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        assert_eq!(std::fs::read_to_string(&real).unwrap(), "new");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn pasted_images_get_safe_unique_names() {

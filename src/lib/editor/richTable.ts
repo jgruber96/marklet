@@ -1,14 +1,15 @@
 import { EditorView, WidgetType } from "@codemirror/view";
 import { renderInlineFragment } from "../preview/render";
 import { followLink } from "../links";
-import { addColumn, addRow, cleanCell, parseTable, removeColumn, removeRow, serializeTable, type TableModel } from "./tableModel";
+import { appleKeys } from "../platform";
+import { addColumn, addRow, cleanCell, parseTable, removeColumn, removeRow, serializeTable, smallestChange, writeCell, type TableModel } from "./tableModel";
 
 /*
  * A table in the Rich view, edited in place: click a cell and type. The cell
  * shows its Markdown while it has the cursor and its rendered form otherwise.
  * Every keystroke is written back to the document as Markdown (so saving,
- * autosave and the unsaved mark behave as usual), with the columns kept
- * aligned in the source.
+ * autosave and the unsaved mark behave as usual). Only what changed is
+ * written: see tableModel.ts for how the source's layout is kept.
  *
  * Keys in a cell: Tab / Shift+Tab to the next / previous cell (Tab in the
  * last cell adds a row), Enter and the up / down arrows move between rows
@@ -85,14 +86,13 @@ export class TableWidget extends WidgetType {
     };
     controllers.set(box, control);
 
-    /** Writes the table back into the document, if it changed. */
-    const commit = () => {
-      const text = serializeTable(control.model);
+    /** Writes the table back into the document, if it changed: `text` is its new Markdown. */
+    const commit = (text = serializeTable(control.model)) => {
       if (text === control.source) return;
-      const from = view.posAtDOM(box);
-      const to = from + control.source.length;
+      const base = view.posAtDOM(box);
+      const change = smallestChange(control.source, text);
       control.source = text;
-      view.dispatch({ changes: { from, to, insert: text }, userEvent: "input.type" });
+      view.dispatch({ changes: { from: base + change.from, to: base + change.to, insert: change.insert }, userEvent: "input.type" });
     };
 
     const focusCell = (row: number, column: number) => {
@@ -183,7 +183,7 @@ export class TableWidget extends WidgetType {
       if (!cell) return;
       const [row, column] = where(cell);
       control.model.rows[row][column] = cleanCell(cell.textContent ?? "");
-      commit();
+      commit(writeCell(control.source, control.model, row, column));
     });
 
     box.addEventListener("keydown", (e) => {
@@ -193,8 +193,8 @@ export class TableWidget extends WidgetType {
       e.stopPropagation();
       if (e.ctrlKey || e.metaKey) {
         // Select All means this cell. Left to the web view it selects the whole document,
-        // and the next keystroke would replace it.
-        if (e.key.toLowerCase() === "a" && !e.altKey) {
+        // and the next keystroke would replace it. (On a Mac, Ctrl+A is "start of line".)
+        if (e.key.toLowerCase() === "a" && !e.altKey && (appleKeys ? e.metaKey : e.ctrlKey)) {
           e.preventDefault();
           getSelection()?.selectAllChildren(cell);
         }

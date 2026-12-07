@@ -105,7 +105,7 @@ pub fn run() {
             if cfg!(target_os = "macos") {
                 app.set_menu(menu)?;
             }
-            launch::open_files(app.handle(), launch::files_from_args(std::env::args()));
+            launch::open_files(app.handle(), launch::files_from_args(std::env::args(), None));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

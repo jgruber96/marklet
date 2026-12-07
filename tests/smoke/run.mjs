@@ -268,7 +268,28 @@ async function main() {
   check("Tab moves to the next cell", (await page.evaluate(() => document.activeElement?.getAttribute("data-cell"))) === "1:1");
   await page.keyboard.press("Escape");
   await save();
-  check("the edited table is saved as aligned Markdown", read().includes("| A   | B   |\n| --- | --- |\n| one | 2   |"), read());
+  check("typing in a cell changes that cell alone in the source", read().includes("| A | B |\n| --- | --- |\n| one | 2 |\n\nEnd."), read());
+  // Undo takes the typing back and the table shows it; redo puts it back.
+  await page.locator(".cm-line", { hasText: "End." }).click();
+  await page.keyboard.press("Control+z");
+  await page.waitForTimeout(300);
+  check("undo restores the cell on screen", (await cell.textContent()) !== "one", await cell.textContent());
+  await page.keyboard.press("Control+y");
+  await page.waitForTimeout(300);
+  check("redo brings the edit back", (await cell.textContent()) === "one", await cell.textContent());
+  // Tab in the last cell adds a row, which lines the table up.
+  await page.locator('.cm-rich-table [data-cell="1:1"]').click();
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("x");
+  await page.keyboard.press("Escape");
+  await save();
+  check("adding a row lines the table up", read().includes("| A   | B   |\n| --- | --- |\n| one | 2   |\n| x   |     |\n\nEnd."), read());
+  // From here the table is lined up, and stays so as cells grow.
+  await page.locator('.cm-rich-table [data-cell="2:1"]').click();
+  await page.keyboard.type("wider");
+  await page.keyboard.press("Escape");
+  await save();
+  check("a lined-up table stays lined up", read().includes("| A   | B     |\n| --- | ----- |\n| one | 2     |\n| x   | wider |\n\nEnd."), read());
   check("the rest of the note is intact", read().startsWith("# Smoke\n\nHello world."), read().slice(0, 40));
 
   console.log("\nFind and replace");
