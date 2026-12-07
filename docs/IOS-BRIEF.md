@@ -1,5 +1,7 @@
 # Marklet for iOS — Port Brief
 
+> This is the plan the port started from, kept as written. Two things were built differently: deleted notes go to a folder in the app's data, not a `.marklet-trash` folder beside the notes, and TestFlight uploads have their own workflow (`testflight.yml`, currently switched off) rather than a job in `release.yml`. See the README, "Releasing to TestFlight".
+
 Nov 11, 2026 · @Jeff · based on Marklet 0.4.3 (`jgruber96/marklet`)
 
 ## Overview

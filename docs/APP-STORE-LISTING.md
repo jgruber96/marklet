@@ -62,7 +62,7 @@ Can be changed at any time without a new build.
 > • If Marklet is closed unexpectedly, your unsaved work is offered back.
 >
 > SHARE AND EXPORT
-> • Export a note as a PDF from the print sheet, or as a standalone web page.
+> • Export a note as a PDF or as a standalone web page, ready to share or save to Files.
 > • Share the note itself with AirDrop, Mail, Messages or Save to Files.
 >
 > MAKE IT YOURS

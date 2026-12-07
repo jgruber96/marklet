@@ -1,5 +1,7 @@
 # Marklet — Build Brief
 
+> This is the original specification from October 2026, kept as written. Much of what it lists as out of scope (math, diagrams, image paste, spell check, auto-update, iPhone and iPad) has since been built, and Windows now has a custom title bar. The README's Status section says what Marklet does today.
+
 Oct 30, 2026 · @Jeff
 
 ## Overview

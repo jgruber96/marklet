@@ -2,6 +2,16 @@
 
 What changed in each version of Marklet. Installed copies from 0.2.0 on update themselves.
 
+## Unreleased
+
+The release candidate for 1.0: fixes only.
+
+- **Tables in Rich view keep your layout:** typing in a cell now changes that cell and nothing else in the file. A table whose columns you lined up stays lined up; adding or removing a row or column lines the table up.
+- Fixed: a table row with more cells than the header lost the extra cells when the table was edited in Rich view.
+- **Mac:** Ctrl+P, Ctrl+N, Ctrl+F, Ctrl+H, Ctrl+T and Ctrl+W are the Mac's own text keys again. Marklet's shortcuts there use Cmd only; Ctrl+Tab still switches tabs.
+- **Saving is sturdier:** two notes with the same name and different extensions can no longer trip over each other while saving, a note that is a link to a file elsewhere stays a link, and the saved text is on the disk before it replaces the old version.
+- Fixed: `marklet notes.md` typed in a terminal while Marklet was already open looked for the file in the wrong folder.
+
 ## 0.8.0 (2026-12-04)
 
 Safer with notes that come from someone else, and two fixes for not losing your own work.

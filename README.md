@@ -65,7 +65,9 @@ npm run smoke     # Windows: starts the real app and drives it through its main 
 npm run hostile   # Windows: opens a hostile note in a production build and tries what it could do
 ```
 
-The smoke test (`tests/smoke/run.mjs`) runs the app from source under its own identifier, so it never touches an installed Marklet's settings or files. It opens a scratch folder, edits and saves, edits a table in the Rich view, finds and replaces, uses the menus and Settings, searches the folder, drops an image, and kills the app to check that unsaved work is offered back. GitHub runs both on every push, and a release is not published unless they pass.
+The smoke test (`tests/smoke/run.mjs`) runs the app from source under its own identifier, so it never touches an installed Marklet's settings or files. It opens a scratch folder, edits and saves, edits a table in the Rich view (checking exactly what reaches the file), finds and replaces, uses the menus and Settings, searches the folder, drops an image, and kills the app to check that unsaved work is offered back. GitHub runs both on every push, and a release is not published unless they pass.
+
+The security check (`tests/security/run.mjs`) needs a production build under the test identity first (`npm run tauri build -- --no-bundle --config tests/smoke/tauri.smoke.json`), because the content security policy is only applied to a built app. Run it before a release that touches rendering, the file commands or `tauri.conf.json`.
 
 ## Build installers
 
@@ -108,7 +110,7 @@ It needs these repository secrets, set once:
 | `TAURI_SIGNING_PRIVATE_KEY` | The update signing key (`~/.tauri/marklet.key`). Required. |
 | `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD` | The Developer ID Application certificate with its private key, as a base64 `.p12`, and that file's password. |
 | `APPLE_SIGNING_IDENTITY` | The certificate's name, `Developer ID Application: <name> (<team id>)`. |
-| `APPLE_API_ISSUER`, `APPLE_API_KEY`, `APPLE_API_KEY_P8` | An App Store Connect API key used for notarization: its issuer ID, key ID, and the contents of its `AuthKey_<key id>.p8`. |
+| `APPLE_API_ISSUER`, `APPLE_API_KEY`, `APPLE_API_KEY_P8` | An App Store Connect API key: its issuer ID, key ID, and the contents of its `AuthKey_<key id>.p8`. The macOS release notarizes with it. The TestFlight workflow (below) would also sign and upload the iOS app with it, which needs the key to have the Admin role. |
 
 Without the Apple secrets the Mac app is still built, unsigned. The certificate's private key, the certificate and the `.p8` are kept in `~/.apple` on the release PC and backed up with the update key; the certificate expires in December 2027, when a new one has to be made and the Apple secrets set again.
 
@@ -132,7 +134,11 @@ Back up the key file. If it is lost, installed copies can no longer be updated a
 
 ## Releasing to TestFlight (iPhone and iPad)
 
-The iOS app is built and uploaded from a Mac with Xcode, Rust's iOS targets and the `src-tauri/gen/apple` project (see `docs/IOS-BRIEF.md`). It is signed with the DarkstarDEV team (`developmentTeam` in `tauri.conf.json`) and listed in App Store Connect as `us.darkstardev.marklet`. The iOS app has no updater: testers get new builds from TestFlight, and later customers from the App Store.
+There are two ways to upload: by hand from a Mac (the steps below, and the way every build so far has gone out), or the **TestFlight workflow** (`.github/workflows/testflight.yml`).
+
+The workflow is written to run on every version tag, build and sign the app with the App Store Connect API key, and upload it with build number 100 + its run number (clear of hand uploads). **It is switched off** in the repository's Actions settings: its only run, started by hand on 15 November 2026, failed at the build-and-sign step, and it has not been fixed. So a desktop release does not send an iOS build; until the workflow is repaired and switched back on (Actions › TestFlight › Enable workflow), upload by hand. It is also not gated by the tests the way the desktop release is.
+
+By hand, the iOS app is built and uploaded from a Mac with Xcode, Rust's iOS targets and the `src-tauri/gen/apple` project (see `docs/IOS-BRIEF.md`). It is signed with the DarkstarDEV team (`developmentTeam` in `tauri.conf.json`) and listed in App Store Connect as `us.darkstardev.marklet`. The iOS app has no updater: testers get new builds from TestFlight, and later customers from the App Store.
 
 1. **Build** from an up-to-date `main`, raising the build number by one each upload:
 
@@ -153,7 +159,7 @@ The App Store listing text, privacy answers and screenshot list are in `docs/APP
 
 ## Keyboard shortcuts
 
-Ctrl on Windows, Cmd on macOS.
+Ctrl on Windows, Cmd on macOS and on an iPad or iPhone keyboard. Ctrl+Tab switches tabs everywhere. On a Mac the other Ctrl keys are left alone: Ctrl+P, Ctrl+N, Ctrl+F and the like are the system's text keys (previous line, next line, forward).
 
 | Action | Shortcut |
 | --- | --- |
@@ -200,6 +206,7 @@ Run on macOS 13+ (Apple Silicon) with the first signed build (November 2026); re
 - [x] 8. Image paste: pasted images saved beside the document in `assets/` and linked with a relative path
 - [x] 9. Spell check: the web view's checker on prose only, with a Settings toggle
 - [x] 10. Auto-update: signed updates from GitHub Releases, checked at startup and from the Settings menu
+- [x] 24. Safety: a content security policy, an app-owned picture protocol, limits on what the app writes, and a security check that attacks a production build (see Security below)
 - [x] 23. Command palette and quick open, focus mode, smart editing, and a welcome note on first launch
 - [x] 22. Release safety net: a smoke test of the running app and wider unit tests, both required before a release is published
 - [x] 21. Accessibility pass: automated audit (axe) clean in both themes and all accents apart from one false alarm on the editor's scroll area; named controls and landmarks, keyboard-operable tabs, readable contrast on the glow, reduced-motion and high-contrast support
@@ -213,8 +220,6 @@ Run on macOS 13+ (Apple Silicon) with the first signed build (November 2026); re
 - [x] 13. Aurora redesign: indigo surfaces, a three-color glow, pop colors for Markdown structure and icons, rounded tabs and an icon toolbar
 - [x] 12. Find and replace: a search bar above the editor, from Ctrl/Cmd+F or the Edit menu
 - [x] 11. Rich view: a fourth view mode that hides Markdown symbols away from the cursor and draws images, bullets, task boxes, tables, math and diagrams in place, with Ctrl/Cmd+click to follow links; raw HTML stays as source there
-
-The security check (`tests/security/run.mjs`) needs a production build under the test identity first (`npm run tauri build -- --no-bundle --config tests/smoke/tauri.smoke.json`), because the content security policy is only applied to a built app. Run it before a release that touches rendering, the file commands or `tauri.conf.json`.
 
 ## Security
 
